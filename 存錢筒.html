@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>存錢筒 SaveJar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F1EAD9;
+    --card:#FBF7EE;
+    --card-line:#E4D9BE;
+    --ink:#1E3A34;
+    --ink-soft:#5B7168;
+    --ink-faint:#8C9A93;
+    --gold:#B8863B;
+    --gold-light:#E8C878;
+    --gold-dark:#8C6222;
+    --stamp:#A6382C;
+    --stamp-soft:#C97A6E;
+    --radius-lg:22px;
+    --radius-md:14px;
+    --radius-sm:8px;
+    --shadow-card:0 2px 0 var(--card-line), 0 14px 30px -18px rgba(30,58,52,.35);
+    font-size:16px;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse at top left, rgba(184,134,59,.08), transparent 55%),
+      radial-gradient(ellipse at bottom right, rgba(30,58,52,.06), transparent 55%),
+      var(--paper);
+    color:var(--ink);
+    font-family:'Noto Sans TC', sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{font-family:'Noto Serif TC', serif; margin:0;}
+  .mono{font-family:'JetBrains Mono', monospace;}
+
+  a,button{font-family:inherit;}
+  button{cursor:pointer;}
+
+  .app{
+    max-width:1040px;
+    margin:0 auto;
+    padding:28px 20px 80px;
+  }
+
+  /* ---------- Back button ---------- */
+  .back-btn{
+    display:inline-flex; align-items:center; gap:6px;
+    background:none; border:none;
+    color:var(--ink-soft);
+    font-size:.86rem; font-weight:700;
+    padding:6px 2px;
+    margin-bottom:16px;
+  }
+  .back-btn:hover{color:var(--ink);}
+
+  /* ---------- Overview list ---------- */
+  .overview-card{margin-bottom:22px;}
+  .overview-card h3{font-size:1.02rem; margin-bottom:14px;}
+  .overview-list{display:flex; flex-direction:column; gap:10px;}
+  .overview-row{
+    display:flex; align-items:center; gap:14px;
+    padding:12px 14px;
+    border-radius:var(--radius-md);
+    border:1.5px solid var(--card-line);
+    background:#fff;
+    text-align:left;
+    width:100%;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .overview-row:hover{border-color:var(--gold);}
+  .overview-row.active{
+    border-color:var(--ink);
+    background:rgba(30,58,52,.04);
+  }
+  .overview-info{flex:1; min-width:0;}
+  .overview-name-row{
+    display:flex; align-items:center; gap:8px;
+    margin-bottom:6px;
+  }
+  .overview-name{
+    font-weight:700; font-size:.92rem;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .overview-status{
+    flex:0 0 auto;
+    font-size:.68rem; font-weight:700;
+    padding:2px 8px; border-radius:999px;
+    letter-spacing:.02em;
+  }
+  .overview-status.achieved{background:rgba(166,56,44,.12); color:var(--stamp);}
+  .overview-status.overdue{background:rgba(166,56,44,.1); color:var(--stamp);}
+  .overview-status.progress{background:rgba(30,58,52,.08); color:var(--ink-soft);}
+  .mini-bar{
+    height:7px; border-radius:999px;
+    background:rgba(30,58,52,.08);
+    overflow:hidden;
+  }
+  .mini-bar-fill{
+    height:100%; border-radius:999px;
+    background:linear-gradient(90deg, var(--gold-light), var(--gold));
+    transition:width .5s ease;
+  }
+  .overview-amounts{
+    flex:0 0 auto;
+    text-align:right;
+    font-family:'JetBrains Mono', monospace;
+  }
+  .overview-percent{font-weight:700; font-size:.95rem;}
+  .overview-figures{font-size:.7rem; color:var(--ink-faint); margin-top:2px;}
+
+  /* ---------- Header ---------- */
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    margin-bottom:26px;
+    flex-wrap:wrap;
+  }
+  .brand{display:flex; align-items:center; gap:14px;}
+  .brand-icon{
+    width:52px;height:52px;flex:0 0 auto;
+    border-radius:14px;
+    background:linear-gradient(155deg, var(--ink) 0%, #163027 100%);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 6px 16px -6px rgba(30,58,52,.55);
+  }
+  .brand h1{font-size:1.5rem; font-weight:900; letter-spacing:.02em; color:var(--ink);}
+  .brand p{margin:2px 0 0; font-size:.78rem; color:var(--ink-soft); letter-spacing:.04em;}
+
+  .btn{
+    appearance:none;border:none;
+    border-radius:999px;
+    padding:11px 20px;
+    font-size:.92rem;
+    font-weight:700;
+    letter-spacing:.02em;
+    display:inline-flex;align-items:center;gap:6px;
+    transition:transform .15s ease, box-shadow .15s ease, background .15s ease;
+  }
+  .btn:active{transform:translateY(1px) scale(.98);}
+  .btn-primary{
+    background:linear-gradient(155deg, var(--gold-light), var(--gold));
+    color:#3B2A0F;
+    box-shadow:0 8px 18px -8px rgba(140,98,34,.65);
+  }
+  .btn-primary:hover{box-shadow:0 10px 22px -8px rgba(140,98,34,.8);}
+  .btn-ghost{
+    background:transparent;
+    color:var(--ink-soft);
+    border:1.5px solid var(--card-line);
+  }
+  .btn-ghost:hover{border-color:var(--ink-soft); color:var(--ink);}
+  .btn-stamp{
+    background:transparent;
+    color:var(--stamp);
+    border:1.5px solid rgba(166,56,44,.4);
+  }
+  .btn-stamp:hover{background:rgba(166,56,44,.08);}
+  .btn-block{width:100%; justify-content:center;}
+  .btn-sm{padding:8px 14px; font-size:.82rem;}
+
+  /* ---------- Goal tabs ---------- */
+  .goal-tabs{
+    display:flex;
+    gap:8px;
+    overflow-x:auto;
+    padding-bottom:6px;
+    margin-bottom:22px;
+    scrollbar-width:thin;
+  }
+  .goal-tab{
+    flex:0 0 auto;
+    padding:10px 18px;
+    border-radius:999px;
+    border:1.5px solid var(--card-line);
+    background:var(--card);
+    color:var(--ink-soft);
+    font-weight:700;
+    font-size:.88rem;
+    white-space:nowrap;
+    transition:all .15s ease;
+  }
+  .goal-tab.active{
+    background:var(--ink);
+    border-color:var(--ink);
+    color:#F1EAD9;
+  }
+  .goal-tab .tab-dot{
+    display:inline-block;width:6px;height:6px;border-radius:50%;
+    background:var(--gold); margin-right:8px; vertical-align:middle;
+  }
+  .goal-tab.active .tab-dot{background:var(--gold-light);}
+
+  /* ---------- Empty state ---------- */
+  .empty-state{
+    background:var(--card);
+    border:1.5px dashed var(--card-line);
+    border-radius:var(--radius-lg);
+    padding:70px 30px;
+    text-align:center;
+  }
+  .empty-state .stamp-icon{margin:0 auto 18px;}
+  .empty-state h2{font-size:1.3rem; margin-bottom:8px;}
+  .empty-state p{color:var(--ink-soft); font-size:.92rem; margin-bottom:24px;}
+
+  /* ---------- Main grid ---------- */
+  .goal-grid{
+    display:grid;
+    grid-template-columns:300px 1fr;
+    gap:20px;
+    align-items:start;
+  }
+  @media (max-width:760px){
+    .goal-grid{grid-template-columns:1fr;}
+  }
+
+  .card{
+    background:var(--card);
+    border-radius:var(--radius-lg);
+    box-shadow:var(--shadow-card);
+    padding:24px;
+  }
+
+  /* ---------- Jar card ---------- */
+  .jar-card{
+    text-align:center;
+    position:relative;
+    overflow:hidden;
+  }
+  .jar-card .goal-title{
+    font-size:1.15rem;
+    font-weight:700;
+    margin-bottom:2px;
+    word-break:break-word;
+  }
+  .jar-card .goal-sub{
+    font-size:.76rem;
+    color:var(--ink-faint);
+    letter-spacing:.03em;
+    margin-bottom:14px;
+  }
+  .jar-svg-wrap{position:relative; width:180px; margin:0 auto;}
+  .jar-percent{
+    position:absolute;
+    top:52%; left:50%;
+    transform:translate(-50%,-50%);
+    font-family:'JetBrains Mono', monospace;
+    font-weight:700;
+    font-size:1.5rem;
+    color:var(--ink);
+    text-shadow:0 1px 0 rgba(255,255,255,.5);
+  }
+  .stamp-badge{
+    position:absolute;
+    top:6px; right:6px;
+    width:74px;height:74px;
+    border:3px solid var(--stamp);
+    border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    color:var(--stamp);
+    font-weight:900;
+    font-size:.8rem;
+    letter-spacing:.15em;
+    transform:rotate(-16deg);
+    opacity:.9;
+    background:rgba(166,56,44,.05);
+  }
+
+  .goal-amounts{margin-top:16px;}
+  .amount-main{font-size:1.7rem; font-weight:700; font-family:'JetBrains Mono', monospace;}
+  .amount-target{font-size:.82rem; color:var(--ink-soft); margin-top:2px;}
+  .amount-remain{
+    margin-top:14px;
+    font-size:.86rem;
+    padding:10px 12px;
+    border-radius:var(--radius-sm);
+    background:rgba(30,58,52,.05);
+    color:var(--ink-soft);
+    line-height:1.5;
+  }
+  .amount-remain.overdue{background:rgba(166,56,44,.08); color:var(--stamp);}
+  .amount-remain b{color:var(--ink); font-family:'JetBrains Mono', monospace;}
+  .overage-tag{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    margin-top:10px;
+    font-size:.78rem;
+    font-weight:700;
+    color:#fff;
+    background:linear-gradient(135deg, var(--gold), var(--gold-dark));
+    padding:5px 12px 5px 8px;
+    border-radius:6px;
+    box-shadow:0 4px 10px -4px rgba(140,98,34,.6);
+  }
+  .overage-tag svg{flex:0 0 auto;}
+  .remain-tag{
+    display:inline-block;
+    margin-top:10px;
+    font-size:.78rem;
+    font-weight:700;
+    color:var(--ink-soft);
+    background:rgba(30,58,52,.07);
+    padding:5px 12px;
+    border-radius:6px;
+  }
+  .remain-tag b{color:var(--ink); font-family:'JetBrains Mono', monospace;}
+
+  .jar-actions{display:flex; gap:8px; margin-top:20px;}
+  .jar-actions .btn{flex:1;}
+
+  .danger-zone{margin-top:14px; text-align:right;}
+  .danger-zone button{
+    background:none;border:none;color:var(--ink-faint);
+    font-size:.76rem; text-decoration:underline; padding:4px;
+  }
+  .danger-zone button:hover{color:var(--stamp);}
+
+  /* ---------- Records card ---------- */
+  .records-header{
+    display:flex; align-items:baseline; justify-content:space-between;
+    margin-bottom:14px;
+  }
+  .records-header h3{font-size:1.05rem;}
+  .records-count{font-size:.76rem; color:var(--ink-faint);}
+
+  .record-row{
+    display:flex; align-items:center; gap:12px;
+    padding:13px 4px;
+    border-bottom:1px solid var(--card-line);
+  }
+  .record-row:last-child{border-bottom:none;}
+  .record-icon{
+    width:34px;height:34px; border-radius:50%; flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;
+    font-size:1rem; font-weight:700;
+  }
+  .record-icon.deposit{background:rgba(184,134,59,.16); color:var(--gold-dark);}
+  .record-icon.withdraw{background:rgba(166,56,44,.14); color:var(--stamp);}
+  .record-main{flex:1; min-width:0;}
+  .record-type{font-size:.85rem; font-weight:700;}
+  .record-date{font-size:.74rem; color:var(--ink-faint); margin-top:1px;}
+  .record-amount{font-family:'JetBrains Mono', monospace; font-weight:700; font-size:.98rem;}
+  .record-amount.deposit{color:var(--gold-dark);}
+  .record-amount.withdraw{color:var(--stamp);}
+  .record-del{
+    background:none;border:none;color:var(--ink-faint);
+    font-size:1rem; padding:4px 6px; line-height:1;
+    opacity:.5; transition:opacity .15s ease, color .15s ease;
+  }
+  .record-row:hover .record-del{opacity:1;}
+  .record-del:hover{color:var(--stamp);}
+
+  .records-empty{
+    text-align:center;
+    padding:40px 10px;
+    color:var(--ink-faint);
+    font-size:.86rem;
+  }
+
+  /* ---------- Modal ---------- */
+  .modal-overlay{
+    position:fixed; inset:0;
+    background:rgba(20,32,28,.45);
+    display:flex; align-items:center; justify-content:center;
+    padding:20px;
+    z-index:50;
+    animation:fadeIn .15s ease;
+  }
+  @keyframes fadeIn{from{opacity:0;} to{opacity:1;}}
+  .modal{
+    background:var(--card);
+    border-radius:var(--radius-lg);
+    padding:26px;
+    width:100%; max-width:380px;
+    box-shadow:0 24px 60px -20px rgba(0,0,0,.4);
+    animation:pop .18s ease;
+  }
+  @keyframes pop{from{transform:translateY(8px) scale(.98); opacity:0;} to{transform:none; opacity:1;}}
+  .modal h3{font-size:1.15rem; margin-bottom:6px;}
+  .modal .modal-sub{font-size:.8rem; color:var(--ink-soft); margin-bottom:18px;}
+
+  .field{margin-bottom:14px;}
+  .field label{
+    display:block; font-size:.78rem; font-weight:700;
+    color:var(--ink-soft); margin-bottom:6px; letter-spacing:.02em;
+  }
+  .field input, .field select{
+    width:100%;
+    border:1.5px solid var(--card-line);
+    border-radius:var(--radius-sm);
+    padding:10px 12px;
+    font-size:.95rem;
+    background:#fff;
+    color:var(--ink);
+    font-family:inherit;
+  }
+  .field input:focus, .field select:focus{
+    outline:none; border-color:var(--gold);
+    box-shadow:0 0 0 3px rgba(184,134,59,.18);
+  }
+  .field-error{
+    display:none;
+    color:var(--stamp);
+    font-size:.76rem;
+    margin-top:6px;
+    font-weight:600;
+  }
+  .field.has-error input{border-color:var(--stamp);}
+  .field.has-error .field-error{display:block;}
+
+  .withdraw-toggle{
+    display:flex; gap:8px; margin-bottom:16px;
+  }
+  .withdraw-toggle button{
+    flex:1;
+    padding:9px;
+    border-radius:var(--radius-sm);
+    border:1.5px solid var(--card-line);
+    background:#fff;
+    font-weight:700;
+    font-size:.85rem;
+    color:var(--ink-soft);
+  }
+  .withdraw-toggle button.active[data-type="deposit"]{
+    background:rgba(184,134,59,.14); border-color:var(--gold); color:var(--gold-dark);
+  }
+  .withdraw-toggle button.active[data-type="withdraw"]{
+    background:rgba(166,56,44,.1); border-color:var(--stamp); color:var(--stamp);
+  }
+
+  .modal-actions{display:flex; gap:10px; margin-top:20px;}
+  .modal-actions .btn{flex:1;}
+
+  .confirm-icon{
+    width:52px;height:52px;border-radius:50%;
+    background:rgba(166,56,44,.1);
+    display:flex;align-items:center;justify-content:center;
+    color:var(--stamp); font-size:1.4rem; font-weight:900;
+    margin-bottom:14px;
+  }
+
+  .toast{
+    position:fixed;
+    bottom:24px; left:50%; transform:translateX(-50%);
+    background:var(--ink); color:#F1EAD9;
+    padding:12px 20px; border-radius:999px;
+    font-size:.85rem; font-weight:600;
+    box-shadow:0 12px 24px -10px rgba(0,0,0,.5);
+    z-index:80;
+    opacity:0; pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(-4px);}
+
+  .visually-hidden{
+    position:absolute; width:1px; height:1px; overflow:hidden;
+    clip:rect(0 0 0 0); white-space:nowrap;
+  }
+
+  :focus-visible{outline:2.5px solid var(--gold-dark); outline-offset:2px;}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:.001s !important; transition-duration:.001s !important;}
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+          <path d="M6 10 Q6 10 6 12 L6 20 Q6 23 9 23 L17 23 Q20 23 20 20 L20 12 Q20 10 20 10" stroke="#E8C878" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="10" y="4" width="6" height="4.5" rx="1.4" stroke="#E8C878" stroke-width="2.2"/>
+          <line x1="9" y1="9.6" x2="17" y2="9.6" stroke="#E8C878" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <h1>存錢筒</h1>
+        <p>SaveJar · 看得見的存錢進度</p>
+      </div>
+    </div>
+    <button class="btn btn-primary" id="btnNewGoal">＋　新增目標</button>
+  </header>
+
+  <div id="goalsOverview"></div>
+
+  <main id="mainContent"></main>
+</div>
+
+<div id="modalRoot"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============ 資料層 ============ */
+  var STORAGE_KEY = "savejar_goals_v1";
+  var state = { goals: [], activeGoalId: null, view: "list" };
+
+  function loadGoals(){
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      state.goals = raw ? JSON.parse(raw) : [];
+    }catch(e){ state.goals = []; }
+    if(state.goals.length){ state.activeGoalId = state.goals[0].id; }
+  }
+  function persist(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.goals));
+  }
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+  function getActiveGoal(){
+    return state.goals.find(function(g){ return g.id === state.activeGoalId; }) || null;
+  }
+  function computeSaved(goal){
+    return goal.records.reduce(function(sum, r){ return sum + r.amount; }, 0);
+  }
+
+  /* ============ 工具 ============ */
+  function fmt(n){ return new Intl.NumberFormat("zh-TW").format(n) + " 元"; }
+  function todayStr(){
+    var d = new Date();
+    var m = String(d.getMonth()+1).padStart(2,"0");
+    var day = String(d.getDate()).padStart(2,"0");
+    return d.getFullYear() + "-" + m + "-" + day;
+  }
+  function isPositiveInteger(str){
+    if(str === "" || str === null || str === undefined) return false;
+    if(!/^[0-9]+$/.test(String(str).trim())) return false;
+    var n = Number(str);
+    return Number.isInteger(n) && n > 0;
+  }
+  function showToast(msg){
+    var el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function(){ el.classList.remove("show"); }, 2200);
+  }
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  /* ============ Render：清單畫面（進入 App 預設畫面） ============ */
+  function renderOverview(){
+    var wrap = document.getElementById("goalsOverview");
+
+    if(!state.goals.length){
+      wrap.innerHTML =
+        '<div class="empty-state">' +
+          '<div class="stamp-icon">' + jarSvg(0,false,64) + '</div>' +
+          '<h2>尚未設定任何目標</h2>' +
+          '<p>建立第一個存錢目標，開始看見進度累積的樣子。</p>' +
+          '<button class="btn btn-primary" id="emptyNewGoal">＋　建立第一個目標</button>' +
+        '</div>';
+      document.getElementById("emptyNewGoal").addEventListener("click", openNewGoalModal);
+      return;
+    }
+
+    var rowsHtml = state.goals.map(function(g){
+      var saved = computeSaved(g);
+      var target = g.targetAmount;
+      var achieved = saved >= target;
+      var percent = Math.min(100, Math.round((saved / target) * 100));
+
+      var overdue = false;
+      if(g.targetDate && !achieved){
+        var today = new Date(); today.setHours(0,0,0,0);
+        var td = new Date(g.targetDate + "T00:00:00");
+        overdue = td < today;
+      }
+
+      var statusHtml = achieved
+        ? '<span class="overview-status achieved">已達成</span>'
+        : (overdue ? '<span class="overview-status overdue">已逾期</span>' : '<span class="overview-status progress">進行中</span>');
+
+      return '<button class="overview-row" data-id="' + g.id + '">' +
+        '<div class="overview-info">' +
+          '<div class="overview-name-row">' +
+            '<span class="overview-name">' + escapeHtml(g.name) + '</span>' +
+            statusHtml +
+          '</div>' +
+          '<div class="mini-bar"><div class="mini-bar-fill" style="width:' + percent + '%"></div></div>' +
+        '</div>' +
+        '<div class="overview-amounts">' +
+          '<div class="overview-percent">' + percent + '%</div>' +
+          '<div class="overview-figures">' + fmt(saved).replace(" 元","") + ' / ' + fmt(target).replace(" 元","") + '</div>' +
+        '</div>' +
+      '</button>';
+    }).join("");
+
+    wrap.innerHTML =
+      '<div class="card overview-card">' +
+        '<h3>我的目標（共 ' + state.goals.length + ' 項）</h3>' +
+        '<div class="overview-list">' + rowsHtml + '</div>' +
+      '</div>';
+
+    Array.prototype.forEach.call(wrap.querySelectorAll(".overview-row"), function(btn){
+      btn.addEventListener("click", function(){
+        state.activeGoalId = btn.getAttribute("data-id");
+        state.view = "detail";
+        renderAll();
+      });
+    });
+  }
+
+  /* ============ Render：詳情畫面（點進目標後） ============ */
+  function renderMain(){
+    var main = document.getElementById("mainContent");
+
+    var goal = getActiveGoal();
+    if(!goal){ state.activeGoalId = state.goals[0].id; goal = getActiveGoal(); }
+
+    var saved = computeSaved(goal);
+    var target = goal.targetAmount;
+    var achieved = saved >= target;
+    var percent = Math.min(100, Math.round((saved / target) * 100));
+    var overage = saved > target ? saved - target : 0;
+    var remain = Math.max(0, target - saved);
+
+    var daysHtml = "";
+    if(goal.targetDate && !achieved){
+      var today = new Date(); today.setHours(0,0,0,0);
+      var td = new Date(goal.targetDate + "T00:00:00");
+      var diffDays = Math.ceil((td - today) / 86400000);
+      if(diffDays < 0){
+        daysHtml = '<div class="amount-remain overdue">⏰ 已逾期，目標日期為 ' + goal.targetDate + '</div>';
+      } else {
+        var denom = Math.max(diffDays, 1);
+        var suggested = Math.ceil(remain / denom);
+        daysHtml = '<div class="amount-remain">剩餘 <b>' + diffDays + '</b> 天　建議每日存 <b>' + fmt(suggested) + '</b></div>';
+      }
+    }
+
+    var records = goal.records.slice().sort(function(a,b){
+      if(a.date === b.date) return b.createdAt - a.createdAt;
+      return a.date < b.date ? 1 : -1;
+    });
+
+    var recordsHtml = records.length ? records.map(function(r){
+      var isDep = r.type === "deposit";
+      return '<div class="record-row">' +
+        '<div class="record-icon ' + r.type + '">' + (isDep ? "＋" : "－") + '</div>' +
+        '<div class="record-main">' +
+          '<div class="record-type">' + (isDep ? "存入" : "提領") + '</div>' +
+          '<div class="record-date">' + r.date + '</div>' +
+        '</div>' +
+        '<div class="record-amount ' + r.type + '">' + (isDep ? "+" : "-") + fmt(r.amount).replace(" 元","") + '</div>' +
+        '<button class="record-del" title="刪除這筆紀錄" data-rid="' + r.id + '" aria-label="刪除紀錄">✕</button>' +
+      '</div>';
+    }).join("") : '<div class="records-empty">尚無任何存入或提領紀錄</div>';
+
+    main.innerHTML =
+      '<button class="back-btn" id="btnBackToList">←　返回我的目標</button>' +
+      '<div class="goal-grid">' +
+        '<div class="card jar-card">' +
+          (achieved ? '<div class="stamp-badge">已達成</div>' : '') +
+          '<div class="goal-title">' + escapeHtml(goal.name) + '</div>' +
+          '<div class="goal-sub">存錢目標</div>' +
+          '<div class="jar-svg-wrap">' +
+            jarSvg(percent, achieved, 180) +
+            '<div class="jar-percent">' + percent + '%</div>' +
+          '</div>' +
+          '<div class="goal-amounts">' +
+            '<div class="amount-main">' + fmt(saved) + '</div>' +
+            '<div class="amount-target">目標 ' + fmt(target) + (goal.targetDate ? "　·　" + goal.targetDate : "") + '</div>' +
+            (!achieved ? '<div class="remain-tag">還差 <b>' + fmt(remain) + '</b></div>' : "") +
+            (overage > 0 ? '<div class="overage-tag"><svg width="13" height="13" viewBox="0 0 13 13"><circle cx="6.5" cy="6.5" r="5.5" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M6.5 3.6v5.8M4.7 5.1c0-.9.8-1.5 1.8-1.5s1.8.5 1.8 1.3c0 1.7-3.6.8-3.6 2.5 0 .8.8 1.3 1.8 1.3s1.8-.6 1.8-1.5" stroke="#fff" stroke-width="1.1" fill="none" stroke-linecap="round"/></svg> 超額 ' + fmt(overage) + '</div>' : "") +
+            daysHtml +
+          '</div>' +
+          '<div class="jar-actions">' +
+            '<button class="btn btn-primary btn-sm" id="btnDeposit">存入</button>' +
+            '<button class="btn btn-stamp btn-sm" id="btnWithdraw">領出</button>' +
+          '</div>' +
+          '<div class="jar-actions">' +
+            '<button class="btn btn-ghost btn-sm" id="btnEditGoal">✎　編輯目標</button>' +
+          '</div>' +
+          '<div class="danger-zone"><button id="btnDeleteGoal">刪除這個目標</button></div>' +
+        '</div>' +
+
+        '<div class="card records-card">' +
+          '<div class="records-header">' +
+            '<h3>存款紀錄</h3>' +
+            '<span class="records-count">共 ' + records.length + ' 筆</span>' +
+          '</div>' +
+          '<div id="recordsList">' + recordsHtml + '</div>' +
+        '</div>' +
+      '</div>';
+
+    document.getElementById("btnBackToList").addEventListener("click", function(){
+      state.view = "list";
+      renderAll();
+    });
+    document.getElementById("btnDeposit").addEventListener("click", function(){ openRecordModal("deposit"); });
+    document.getElementById("btnWithdraw").addEventListener("click", function(){ openRecordModal("withdraw"); });
+    document.getElementById("btnDeleteGoal").addEventListener("click", openDeleteGoalModal);
+    document.getElementById("btnEditGoal").addEventListener("click", function(){ openEditGoalModal(goal); });
+    Array.prototype.forEach.call(document.querySelectorAll(".record-del"), function(btn){
+      btn.addEventListener("click", function(){
+        openDeleteRecordModal(btn.getAttribute("data-rid"));
+      });
+    });
+  }
+
+  /* ============ 存錢筒 SVG（簽名視覺元素） ============ */
+  function jarSvg(percent, achieved, size){
+    var bodyTop = 70, bodyBottom = 222, bodyH = bodyBottom - bodyTop;
+    var fillH = bodyH * (percent/100);
+    var fillY = bodyBottom - fillH;
+    var fillColor = achieved ? "url(#gradGold)" : "url(#gradGold)";
+    return (
+      '<svg width="' + size + '" height="' + (size*260/180) + '" viewBox="0 0 180 260" xmlns="http://www.w3.org/2000/svg">' +
+        '<defs>' +
+          '<clipPath id="jarClip"><path d="M46,70 Q46,70 46,80 L46,200 Q46,232 78,232 L102,232 Q134,232 134,200 L134,80 Q134,70 134,70 Z"/></clipPath>' +
+          '<linearGradient id="gradGold" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0%" stop-color="#EAD08C"/>' +
+            '<stop offset="100%" stop-color="#B8863B"/>' +
+          '</linearGradient>' +
+        '</defs>' +
+
+        '<rect x="70" y="14" width="40" height="16" rx="5" fill="#1E3A34"/>' +
+        '<rect x="76" y="30" width="28" height="16" fill="none" stroke="#1E3A34" stroke-width="4"/>' +
+
+        '<g clip-path="url(#jarClip)">' +
+          '<rect x="40" y="' + fillY + '" width="100" height="' + (fillH+4) + '" fill="' + fillColor + '" style="transition:y .6s ease, height .6s ease;"/>' +
+          (percent > 6 ? '<circle cx="66" cy="' + (fillY+16) + '" r="5" fill="#8C6222" opacity=".55" style="transition:cy .6s ease;"/>' : '') +
+          (percent > 18 ? '<circle cx="104" cy="' + (fillY+28) + '" r="6" fill="#8C6222" opacity=".45" style="transition:cy .6s ease;"/>' : '') +
+          (percent > 34 ? '<circle cx="84" cy="' + (fillY+46) + '" r="5" fill="#8C6222" opacity=".5" style="transition:cy .6s ease;"/>' : '') +
+        '</g>' +
+
+        '<path d="M46,70 Q46,70 46,80 L46,200 Q46,232 78,232 L102,232 Q134,232 134,200 L134,80 Q134,70 134,70" ' +
+          'fill="none" stroke="#1E3A34" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '</svg>'
+    );
+  }
+
+  /* ============ Modal 基礎 ============ */
+  function openModal(html){
+    var root = document.getElementById("modalRoot");
+    root.innerHTML = '<div class="modal-overlay" id="modalOverlay"><div class="modal" role="dialog" aria-modal="true">' + html + '</div></div>';
+    document.getElementById("modalOverlay").addEventListener("click", function(e){
+      if(e.target.id === "modalOverlay") closeModal();
+    });
+    document.addEventListener("keydown", escToClose);
+  }
+  function escToClose(e){ if(e.key === "Escape") closeModal(); }
+  function closeModal(){
+    document.getElementById("modalRoot").innerHTML = "";
+    document.removeEventListener("keydown", escToClose);
+  }
+
+  /* ============ 新增目標 ============ */
+  function openNewGoalModal(){
+    openModal(
+      '<h3>新增存錢目標</h3>' +
+      '<p class="modal-sub">設定名稱與金額，開始追蹤進度。</p>' +
+      '<div class="field" id="fName">' +
+        '<label for="inName">目標名稱</label>' +
+        '<input type="text" id="inName" placeholder="例如：日本旅遊基金" maxlength="30">' +
+        '<div class="field-error" id="errName"></div>' +
+      '</div>' +
+      '<div class="field" id="fAmount">' +
+        '<label for="inAmount">目標金額（整數）</label>' +
+        '<input type="text" inputmode="numeric" id="inAmount" placeholder="例如：30000">' +
+        '<div class="field-error" id="errAmount"></div>' +
+      '</div>' +
+      '<div class="field">' +
+        '<label for="inDate">目標日期（選填）</label>' +
+        '<input type="date" id="inDate">' +
+      '</div>' +
+      '<div class="modal-actions">' +
+        '<button class="btn btn-ghost" id="btnCancel">取消</button>' +
+        '<button class="btn btn-primary" id="btnCreate">建立目標</button>' +
+      '</div>'
+    );
+    document.getElementById("btnCancel").addEventListener("click", closeModal);
+    document.getElementById("btnCreate").addEventListener("click", submitNewGoal);
+    document.getElementById("inName").focus();
+  }
+
+  function submitNewGoal(){
+    var nameEl = document.getElementById("inName");
+    var amountEl = document.getElementById("inAmount");
+    var dateEl = document.getElementById("inDate");
+    var fName = document.getElementById("fName");
+    var fAmount = document.getElementById("fAmount");
+    fName.classList.remove("has-error"); fAmount.classList.remove("has-error");
+
+    var name = nameEl.value.trim();
+    var amountRaw = amountEl.value.trim();
+    var date = dateEl.value || "";
+    var ok = true;
+
+    if(!name){
+      fName.classList.add("has-error");
+      document.getElementById("errName").textContent = "請輸入目標名稱";
+      ok = false;
+    } else if(state.goals.some(function(g){ return g.name.trim().toLowerCase() === name.toLowerCase(); })){
+      fName.classList.add("has-error");
+      document.getElementById("errName").textContent = "目標名稱已存在，請換一個名稱";
+      ok = false;
+    }
+
+    if(!isPositiveInteger(amountRaw)){
+      fAmount.classList.add("has-error");
+      document.getElementById("errAmount").textContent = "請輸入大於 0 的整數金額";
+      ok = false;
+    }
+
+    if(!ok) return;
+
+    var goal = {
+      id: uid(),
+      name: name,
+      targetAmount: Number(amountRaw),
+      targetDate: date,
+      records: []
+    };
+    state.goals.push(goal);
+    state.activeGoalId = goal.id;
+    state.view = "detail";
+    persist();
+    closeModal();
+    renderAll();
+    showToast("已建立目標「" + name + "」");
+  }
+
+  /* ============ 存入 / 提領 ============ */
+  function openRecordModal(type){
+    var goal = getActiveGoal();
+    var saved = computeSaved(goal);
+    openModal(
+      '<h3>' + (type === "deposit" ? "新增存入" : "新增提領") + '</h3>' +
+      '<p class="modal-sub">目前已存 <b class="mono">' + fmt(saved) + '</b></p>' +
+      '<div class="withdraw-toggle">' +
+        '<button type="button" class="' + (type==="deposit"?"active":"") + '" data-type="deposit">存入</button>' +
+        '<button type="button" class="' + (type==="withdraw"?"active":"") + '" data-type="withdraw">領出</button>' +
+      '</div>' +
+      '<div class="field" id="fRAmount">' +
+        '<label for="inRAmount">金額（整數）</label>' +
+        '<input type="text" inputmode="numeric" id="inRAmount" placeholder="例如：1000">' +
+        '<div class="field-error" id="errRAmount"></div>' +
+      '</div>' +
+      '<div class="field">' +
+        '<label for="inRDate">日期</label>' +
+        '<input type="date" id="inRDate" value="' + todayStr() + '">' +
+      '</div>' +
+      '<div class="modal-actions">' +
+        '<button class="btn btn-ghost" id="btnCancel">取消</button>' +
+        '<button class="btn btn-primary" id="btnSubmitRecord">確認送出</button>' +
+      '</div>'
+    );
+
+    var currentType = type;
+    Array.prototype.forEach.call(document.querySelectorAll(".withdraw-toggle button"), function(btn){
+      btn.addEventListener("click", function(){
+        currentType = btn.getAttribute("data-type");
+        Array.prototype.forEach.call(document.querySelectorAll(".withdraw-toggle button"), function(b){
+          b.classList.toggle("active", b === btn);
+        });
+      });
+    });
+
+    document.getElementById("btnCancel").addEventListener("click", closeModal);
+    document.getElementById("btnSubmitRecord").addEventListener("click", function(){
+      submitRecord(function(){ return currentType; });
+    });
+    document.getElementById("inRAmount").focus();
+  }
+
+  function submitRecord(getType){
+    var goal = getActiveGoal();
+    var amountEl = document.getElementById("inRAmount");
+    var dateEl = document.getElementById("inRDate");
+    var fAmount = document.getElementById("fRAmount");
+    fAmount.classList.remove("has-error");
+
+    var amountRaw = amountEl.value.trim();
+    var type = getType();
+    var date = dateEl.value || todayStr();
+
+    if(!isPositiveInteger(amountRaw)){
+      fAmount.classList.add("has-error");
+      document.getElementById("errRAmount").textContent = "請輸入大於 0 的整數金額";
+      return;
+    }
+    var amount = Number(amountRaw);
+    var saved = computeSaved(goal);
+
+    if(type === "withdraw" && amount > saved){
+      fAmount.classList.add("has-error");
+      document.getElementById("errRAmount").textContent = "提領金額不可超過已存金額（目前 " + fmt(saved) + "）";
+      return;
+    }
+
+    var wasAchieved = saved >= goal.targetAmount;
+    goal.records.push({
+      id: uid(),
+      type: type,
+      amount: type === "deposit" ? amount : -amount,
+      date: date,
+      createdAt: Date.now()
+    });
+    persist();
+    closeModal();
+    renderAll();
+
+    var nowSaved = computeSaved(goal);
+    var nowAchieved = nowSaved >= goal.targetAmount;
+    if(type === "deposit" && nowAchieved && !wasAchieved){
+      showToast("🎉 恭喜達成目標「" + goal.name + "」！");
+    } else {
+      showToast(type === "deposit" ? "已新增一筆存入" : "已新增一筆提領");
+    }
+  }
+
+  /* ============ 編輯目標（金額／日期／名稱） ============ */
+  function openEditGoalModal(goal){
+    openModal(
+      '<h3>編輯目標</h3>' +
+      '<p class="modal-sub">調整名稱、金額或目標日期。</p>' +
+      '<div class="field" id="fEName">' +
+        '<label for="inEName">目標名稱</label>' +
+        '<input type="text" id="inEName" maxlength="30" value="' + escapeHtml(goal.name) + '">' +
+        '<div class="field-error" id="errEName"></div>' +
+      '</div>' +
+      '<div class="field" id="fEAmount">' +
+        '<label for="inEAmount">目標金額（整數）</label>' +
+        '<input type="text" inputmode="numeric" id="inEAmount" value="' + goal.targetAmount + '">' +
+        '<div class="field-error" id="errEAmount"></div>' +
+      '</div>' +
+      '<div class="field">' +
+        '<label for="inEDate">目標日期（選填）</label>' +
+        '<input type="date" id="inEDate" value="' + (goal.targetDate || "") + '">' +
+      '</div>' +
+      '<div class="modal-actions">' +
+        '<button class="btn btn-ghost" id="btnCancel">取消</button>' +
+        '<button class="btn btn-primary" id="btnSaveEdit">儲存變更</button>' +
+      '</div>'
+    );
+    document.getElementById("btnCancel").addEventListener("click", closeModal);
+    document.getElementById("btnSaveEdit").addEventListener("click", function(){ submitEditGoal(goal.id); });
+    document.getElementById("inEName").focus();
+  }
+
+  function submitEditGoal(goalId){
+    var goal = state.goals.find(function(g){ return g.id === goalId; });
+    if(!goal) return;
+
+    var nameEl = document.getElementById("inEName");
+    var amountEl = document.getElementById("inEAmount");
+    var dateEl = document.getElementById("inEDate");
+    var fName = document.getElementById("fEName");
+    var fAmount = document.getElementById("fEAmount");
+    fName.classList.remove("has-error"); fAmount.classList.remove("has-error");
+
+    var name = nameEl.value.trim();
+    var amountRaw = amountEl.value.trim();
+    var date = dateEl.value || "";
+    var ok = true;
+
+    if(!name){
+      fName.classList.add("has-error");
+      document.getElementById("errEName").textContent = "請輸入目標名稱";
+      ok = false;
+    } else if(state.goals.some(function(g){
+      return g.id !== goal.id && g.name.trim().toLowerCase() === name.toLowerCase();
+    })){
+      fName.classList.add("has-error");
+      document.getElementById("errEName").textContent = "目標名稱已存在，請換一個名稱";
+      ok = false;
+    }
+
+    if(!isPositiveInteger(amountRaw)){
+      fAmount.classList.add("has-error");
+      document.getElementById("errEAmount").textContent = "請輸入大於 0 的整數金額";
+      ok = false;
+    }
+
+    if(!ok) return;
+
+    goal.name = name;
+    goal.targetAmount = Number(amountRaw);
+    goal.targetDate = date;
+    persist();
+    closeModal();
+    renderAll();
+    showToast("已更新目標「" + name + "」");
+  }
+
+  /* ============ 刪除紀錄 ============ */
+  function openDeleteRecordModal(recordId){
+    openModal(
+      '<div class="confirm-icon">✕</div>' +
+      '<h3>刪除這筆紀錄？</h3>' +
+      '<p class="modal-sub">刪除後金額會重新計算，此動作無法復原。</p>' +
+      '<div class="modal-actions">' +
+        '<button class="btn btn-ghost" id="btnCancel">取消</button>' +
+        '<button class="btn btn-stamp" id="btnConfirmDel">確認刪除</button>' +
+      '</div>'
+    );
+    document.getElementById("btnCancel").addEventListener("click", closeModal);
+    document.getElementById("btnConfirmDel").addEventListener("click", function(){
+      var goal = getActiveGoal();
+      goal.records = goal.records.filter(function(r){ return r.id !== recordId; });
+      persist();
+      closeModal();
+      renderAll();
+      showToast("已刪除該筆紀錄");
+    });
+  }
+
+  /* ============ 刪除目標 ============ */
+  function openDeleteGoalModal(){
+    var goal = getActiveGoal();
+    openModal(
+      '<div class="confirm-icon">✕</div>' +
+      '<h3>刪除「' + escapeHtml(goal.name) + '」？</h3>' +
+      '<p class="modal-sub">這個目標與所有存款紀錄將一併刪除，此動作無法復原。</p>' +
+      '<div class="modal-actions">' +
+        '<button class="btn btn-ghost" id="btnCancel">取消</button>' +
+        '<button class="btn btn-stamp" id="btnConfirmDel">確認刪除</button>' +
+      '</div>'
+    );
+    document.getElementById("btnCancel").addEventListener("click", closeModal);
+    document.getElementById("btnConfirmDel").addEventListener("click", function(){
+      var name = goal.name;
+      state.goals = state.goals.filter(function(g){ return g.id !== goal.id; });
+      state.activeGoalId = state.goals.length ? state.goals[0].id : null;
+      state.view = "list";
+      persist();
+      closeModal();
+      renderAll();
+      showToast("已刪除目標「" + name + "」");
+    });
+  }
+
+  /* ============ 全域 render ============ */
+  function renderAll(){
+    var overviewEl = document.getElementById("goalsOverview");
+    var mainEl = document.getElementById("mainContent");
+
+    if(state.view === "detail" && getActiveGoal()){
+      overviewEl.style.display = "none";
+      overviewEl.innerHTML = "";
+      mainEl.style.display = "";
+      renderMain();
+    } else {
+      state.view = "list";
+      mainEl.style.display = "none";
+      mainEl.innerHTML = "";
+      overviewEl.style.display = "";
+      renderOverview();
+    }
+  }
+
+  document.getElementById("btnNewGoal").addEventListener("click", openNewGoalModal);
+
+  loadGoals();
+  renderAll();
+})();
+</script>
+</body>
+</html>
